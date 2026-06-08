@@ -1,19 +1,44 @@
 import urllib.request
 import os
+import sys
 
-url = "https://gist.githubusercontent.com/the-stark/d9e034b7fbf7c3275712e0802c6104be/raw/stadium_tools.py"
-target_path = os.path.expanduser("~/sovereign_grid/tools/stadium_tools.py")
+# Configuration
+TARGET_DIR = os.path.join(os.getcwd(), "tools")
+TARGET_PATH = os.path.join(TARGET_DIR, "stadium_tools.py")
+URL = "https://gist.githubusercontent.com/the-stark/d9e034b7fbf7c3275712e0802c6104be/raw/stadium_tools.py"
 
-print(f"Fetching tools from Gist...")
-try:
-    # Set a common user-agent to bypass basic bot-blocking filters if present
-    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-    with urllib.request.urlopen(req) as response:
-        code_content = response.read().decode('utf-8')
+def fetch_tool_matrix():
+    """Fetches and verifies the deployment of the stadium_tools matrix."""
+    print(f"[*] Initializing infrastructure update...")
     
-    os.makedirs(os.path.dirname(target_path), exist_ok=True)
-    with open(target_path, "w") as f:
-        f.write(code_content)
-    print(f"Success! Saved tool matrix directly to {target_path}")
-except Exception as e:
-    print(f"Download failed: {e}")
+    # Check if local tool already exists
+    if os.path.exists(TARGET_PATH):
+        print(f"[+] Local tool matrix found at {TARGET_PATH}. Skipping download.")
+        return
+
+    try:
+        if not os.path.exists(TARGET_DIR):
+            os.makedirs(TARGET_DIR, exist_ok=True)
+        
+        req = urllib.request.Request(URL, headers={'User-Agent': 'SovereignGrid-Agent-Installer/2.2'})
+        
+        with urllib.request.urlopen(req, timeout=15) as response:
+            code_content = response.read()
+        
+        if len(code_content) == 0:
+            raise IOError("Downloaded content is empty.")
+            
+        with open(TARGET_PATH, "wb") as f:
+            f.write(code_content)
+            f.flush()
+            os.fsync(f.fileno())
+            
+        print(f"[+] Success: Tool matrix synchronized to {TARGET_PATH}")
+        
+    except Exception as e:
+        print(f"[!] Warning: Could not synchronize remote tools: {e}")
+        print("[!] Proceeding with existing local configuration (if available).")
+        # Removed sys.exit(1) to prevent the application from crashing on network failure
+
+if __name__ == "__main__":
+    fetch_tool_matrix()

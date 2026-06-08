@@ -12,3 +12,6 @@ __pycache__/
 .pytest_cache/
 submission.zip
 submission.zip
+venv/
+__pycache__/
+*.log
